@@ -252,4 +252,53 @@ class ReportControllerTester extends BaseUnitTest {
         $this->assertInstanceOf(JsonResponse::class, $response);
         $this->assertEquals('success', $response->json['status']);
     }
+
+    private function makeGuiCustomizationReadOnly(): string {
+        $content = $this->getSampleCustomizationJson();
+        $this->writeCustomization($content, 'gui_customization.json');
+        $path = $this->rainbow_dir . '/gui_customization.json';
+        chmod($path, 0444);
+        return file_get_contents($path);
+    }
+
+    public function testWriteToCustomizationReportsUnwritableFile() {
+        $original = $this->makeGuiCustomizationReadOnly();
+        $this->setupMockConfigs();
+        $_POST['json_string'] = json_encode($this->getSampleCustomizationJson());
+        try {
+            $response = $this->controller->writeToCustomization();
+        }
+        finally {
+            unset($_POST['json_string']);
+        }
+
+        $this->assertEquals('error', $response->json['status']);
+        $this->assertStringContainsString('Failed to write gui_customization.json', $response->json['message']);
+        $this->assertSame($original, file_get_contents($this->rainbow_dir . '/gui_customization.json'));
+    }
+
+    public function testGenerateCustomizationReportsUnwritableFile() {
+        $this->makeGuiCustomizationReadOnly();
+        $this->setupMockConfigs();
+        $_POST['json_string'] = json_encode($this->getSampleCustomizationJson());
+        try {
+            $response = $this->controller->generateCustomization();
+        }
+        finally {
+            unset($_POST['json_string']);
+        }
+
+        $this->assertEquals('error', $response->json['status']);
+        $this->assertStringContainsString('Failed to write gui_customization.json', $response->json['message']);
+    }
+
+    public function testNightlyGUICustomizationSaveReportsUnwritableFile() {
+        $original = $this->makeGuiCustomizationReadOnly();
+        $this->setupMockConfigs();
+        $response = $this->controller->saveGUICustomizations();
+
+        $this->assertEquals('error', $response->json['status']);
+        $this->assertStringContainsString('Failed to write gui_customization.json', $response->json['message']);
+        $this->assertSame($original, file_get_contents($this->rainbow_dir . '/gui_customization.json'));
+    }
 }

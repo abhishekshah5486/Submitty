@@ -4,6 +4,7 @@ namespace app\models;
 
 use app\exceptions\BadArgumentException;
 use app\exceptions\FileReadException;
+use app\exceptions\FileWriteException;
 use app\exceptions\MalformedDataException;
 use app\libraries\Core;
 use app\libraries\FileUtils;
@@ -575,6 +576,8 @@ class RainbowCustomizationJSON extends AbstractModel {
         $json = json_encode($json, JSON_PRETTY_PRINT);
 
         // Write to file
-        file_put_contents($course_path, $json);
+        if ($json === false || !FileUtils::writeFile($course_path, $json)) {
+            throw new FileWriteException('Failed to write gui_customization.json. Check that the rainbow_grades directory and its files are writable by the course group.');
+        }
     }
 }

@@ -26,6 +26,7 @@ use app\models\User;
 use Symfony\Component\Routing\Annotation\Route;
 use app\models\RainbowCustomization;
 use app\exceptions\ValidationException;
+use app\exceptions\FileWriteException;
 
 /**
  * Class ReportController
@@ -754,6 +755,9 @@ class ReportController extends AbstractController {
                 $customization->processForm($_POST['json_string']);
                 return JsonResponse::getSuccessResponse();
             }
+            catch (FileWriteException $e) {
+                $msg = $e->getMessage();
+            }
             catch (\Exception $e) {
                 $msg = 'Error processing form';
             }
@@ -1248,7 +1252,12 @@ class ReportController extends AbstractController {
             return JsonResponse::getErrorResponse("Manual customization is currently in use.");
         }
         $json_data = $this->buildGuiCustomizationJson($customization);
-        $customization->processForm($json_data);
+        try {
+            $customization->processForm($json_data);
+        }
+        catch (FileWriteException $e) {
+            return JsonResponse::getErrorResponse($e->getMessage());
+        }
         return JsonResponse::getSuccessResponse();
     }
 

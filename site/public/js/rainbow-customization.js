@@ -952,6 +952,7 @@ function saveChanges() {
             }
             else {
                 console.error(response);
+                $('#save_status').text(`An error occurred while saving: ${response['message']}`);
             }
         },
         error: function (jqXHR, textStatus, errorThrown) {
